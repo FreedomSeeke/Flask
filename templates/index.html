@@ -1,0 +1,1682 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CloudTalk - {{ current_user.username }}</title>
+    <!-- Favicon图标 -->
+    <link id="app-favicon" rel="icon" href="{{ current_user.avatar if current_user.avatar else 'data:,' }}">
+    <!-- 引入Font-Awesome图标 -->
+    <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            height: 100vh;
+            
+            font-family: "Microsoft YaHei", sans-serif;
+            display: flex;
+            flex-direction: column;
+			background: #f0f0f0;
+			margin: 0;
+        }
+        /* 顶部导航栏 */
+        .top-nav {
+            background: #f7f7f7;
+            padding: 10px 15px;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+        }
+        .top-nav h1 {
+            font-size: 18px;
+            font-weight: normal;
+            color: #333;
+        }
+        .top-nav .nav-actions {
+            display: flex;
+            gap: 15px;
+        }
+        .top-nav .action-btn {
+            font-size: 20px;
+            color: #333;
+            cursor: pointer;
+        }
+        /* 搜索框 */
+        .search-bar {
+            background: #f7f7f7;
+            padding: 10px 15px;
+            margin-top: 45px;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 999;
+        }
+        .search-input-container {
+            background: #e9e9e9;
+            border-radius: 20px;
+            padding: 8px 15px;
+            display: flex;
+            align-items: center;
+        }
+        .search-input-container i {
+            color: #999;
+            margin-right: 10px;
+        }
+        .search-input-container input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            font-size: 14px;
+        }
+        /* 好友列表 */
+        .chat-list {
+            flex: 1;
+            overflow-y: auto;
+            margin-top: 143px;
+            margin-bottom: 120px;
+        }
+        .chat-item {
+            padding: 15px;
+            background: #ffffff;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: rgba(7, 193, 96, 0.12);
+        }
+        .chat-item:hover {
+            background: #f5f5f5;
+        }
+        .chat-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            margin-right: 12px;
+            background: #e0e0e0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            color: #999;
+        }
+        .chat-info {
+            flex: 1;
+            min-width: 0;
+        }
+        .chat-info-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+        .chat-name {
+            font-size: 16px;
+            font-weight: 500;
+            color: #333;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .chat-time {
+            font-size: 12px;
+            color: #999;
+        }
+        .chat-info-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .chat-message {
+            font-size: 14px;
+            color: #666;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .chat-badge {
+            background: #ff3b30;
+            color: white;
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            min-width: 20px;
+            text-align: center;
+        }
+        /* 底部导航栏 */
+        .bottom-nav {
+            background: #ffffff;
+            border-top: 1px solid #e0e0e0;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 10px 0;
+            position: fixed;
+            bottom: 50px;
+            left: 0;
+            right: 0;
+            z-index: 998;
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+        }
+        .nav-item i {
+            font-size: 20px;
+            color: #999;
+            margin-bottom: 5px;
+        }
+        .nav-item span {
+            font-size: 12px;
+            color: #999;
+        }
+        .nav-item.active i,
+        .nav-item.active span {
+            color: #07C160;
+        }
+        /* 右侧聊天面板 */
+        .chat-panel {
+            width: 100%;
+            height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1001;
+            background: white;
+            display: none;
+            flex-direction: column;
+        }
+        .chat-panel.active {
+            display: flex;
+        }
+        .chat-header {
+            padding: 15px;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            align-items: center;
+            position: relative;
+        }
+        .back-btn {
+            font-size: 20px;
+            color: #333;
+            margin-right: 15px;
+            cursor: pointer;
+        }
+        .chat-header-info {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .chat-header-name {
+            font-size: 16px;
+            font-weight: 500;
+            color: #333;
+        }
+        .chat-header-status {
+            font-size: 12px;
+            color: #999;
+            margin-top: 2px;
+        }
+        .chat-header-actions {
+            display: flex;
+            gap: 15px;
+        }
+        .chat-header-actions i {
+            font-size: 20px;
+            color: #333;
+            cursor: pointer;
+        }
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: #f9f9f9;
+        }
+        .message-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            width: 100%;
+            margin-bottom: 16px;
+        }
+        .message-item.self {
+            flex-direction: row-reverse;
+        }
+        .message-avatar {
+            display: flex;
+            flex: 0 0 36px;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            overflow: hidden;
+            border-radius: 5px;
+            background: #e4e6e8;
+            color: #8a8f95;
+        }
+        .message-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .message-body {
+            min-width: 0;
+            max-width: min(70%, 560px);
+        }
+        .message-content {
+            padding: 10px 15px;
+            border-radius: 8px;
+            overflow-wrap: anywhere;
+        }
+        .message-item.other .message-content {
+            background: white;
+            border: 1px solid #e0e0e0;
+        }
+        .message-item.self .message-content {
+            background: #07C160;
+            color: white;
+        }
+        .message-time {
+            font-size: 12px;
+            color: #999;
+            margin-top: 5px;
+        }
+        .message-item.self .message-time {
+            text-align: right;
+        }
+        .message-item.other .message-time {
+            text-align: left;
+        }
+        .file-message {
+            width: 200px;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+        .file-message img {
+            width: 100%;
+            height: auto;
+            cursor: pointer;
+        }
+        .chat-input {
+            padding: 15px;
+            border-top: 1px solid #e0e0e0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            position: sticky;
+            bottom: 0;
+            background: white;
+            z-index: 100;
+        }
+        .input-box {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #e0e0e0;
+            border-radius: 20px;
+            outline: none;
+            resize: none;
+            height: 40px;
+            /* 默认禁用输入框 */
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .input-box:enabled {
+            cursor: text;
+        }
+        .btn-send {
+            background: #07C160;
+            color: white;
+            padding: 8px 15px;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            /* 默认禁用发送按钮 */
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .file-btn {
+            font-size: 20px;
+            color: #1677ff;
+            cursor: pointer;
+            /* 默认禁用文件按钮 */
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .record-audio-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 6px 0;
+            border: 0;
+            background: transparent;
+            color: #e88724;
+            font-size: 14px;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+        .record-audio-btn:disabled { opacity: .5; cursor: not-allowed; }
+        .record-audio-btn.recording { color: #e5484d; }
+        #file-input {
+            display: none;
+        }
+        .empty-tip {
+            text-align: center;
+            color: #999;
+            margin-top: 50px;
+            font-size: 16px;
+        }
+        /* 响应式设计 - 手机屏幕适配 */
+        @media (max-width: 768px) {
+            .top-nav {
+                padding: 10px;
+            }
+            .search-bar {
+                padding: 10px;
+            }
+            .chat-list {
+                margin-top: 138px;
+                margin-bottom: 60px;
+            }
+            .chat-item {
+                padding: 12px 10px;
+            }
+            .chat-avatar {
+                width: 45px;
+                height: 45px;
+            }
+            .message-item {
+                max-width: 100%;
+            }
+            .file-message {
+                width: 150px;
+            }
+            .input-box {
+                height: 40px;
+            }
+            .btn-send {
+                padding: 8px 12px;
+            }
+            .chat-messages {
+                padding: 15px;
+            }
+            .chat-input {
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 顶部导航栏 -->
+    <div class="top-nav">
+        <h1>CloudTalk - {{ current_user.username }}</h1>
+    </div>
+
+    <!-- 搜索框 -->
+    <div class="search-bar">
+        <div class="search-input-container">
+            <i class="fas fa-search"></i>
+            <input type="text" id="user-search-input" placeholder="搜索好友或聊天记录">
+        </div>
+        <button id="user-search-btn" style="margin-top: 10px; width: 100%; padding: 8px; background: #1677ff; color: white; border: none; border-radius: 20px; cursor: pointer;">搜索</button>
+    </div>
+
+    <!-- 聊天列表 -->
+    <div class="chat-list" id="chat-list">
+        <!-- 好友请求列表 -->
+        {% if friend_requests %}
+            <div style="padding: 10px; background: #f7f7f7; font-weight: bold; color: #ff9500;">
+                好友请求
+            </div>
+            {% for request in friend_requests %}
+                <div class="chat-item {{ 'online' if request.sender.online else 'offline' }}">
+                    <div class="chat-avatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div class="chat-info">
+                        <div class="chat-info-top">
+                            <div class="chat-name">{{ request.sender.username }}</div>
+                            <div class="chat-time">刚刚</div>
+                        </div>
+                        <div class="chat-info-bottom">
+                            <div class="chat-message">请求添加您为好友</div>
+                            <div style="display: flex; gap: 5px;">
+                                <button class="accept-request-btn" data-request-id="{{ request.id }}" style="padding: 2px 8px; background: #07C160; color: white; border: none; border-radius: 10px; font-size: 12px; cursor: pointer;">接受</button>
+                                <button class="reject-request-btn" data-request-id="{{ request.id }}" style="padding: 2px 8px; background: #ff3b30; color: white; border: none; border-radius: 10px; font-size: 12px; cursor: pointer;">拒绝</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <!-- 好友列表 -->
+        <div style="padding: 10px; background: #f7f7f7; font-weight: bold;">
+            好友列表
+        </div>
+        {% if friends %}
+            {% for user in friends %}
+                <div class="chat-item {{ 'online' if user.online else 'offline' }}"
+                     data-user-id="{{ user.id }}"
+                     data-username="{{ user.username }}"
+                     data-can-chat="true">
+                    <div class="chat-avatar" style="width: 48px; height: 48px; border-radius: 50%; overflow: hidden; margin-right: 10px;">
+                        {% if user.avatar %}
+                            <img src="{{ user.avatar }}" style="width: 100%; height: 100%; object-fit: cover;">
+                        {% else %}
+                            <i class="fas fa-user" style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 24px; color: #999;"></i>
+                        {% endif %}
+                    </div>
+                    <div class="chat-info">
+                        <div class="chat-info-top">
+                            <div class="chat-name">{{ user.username }}</div>
+                            <div class="chat-time">刚刚</div>
+                        </div>
+                        <div class="chat-info-bottom">
+                            <div class="chat-message">点击开始聊天</div>
+                            <button class="remove-friend-btn" data-friend-id="{{ user.id }}" style="padding: 2px 8px; background: #ff3b30; color: white; border: none; border-radius: 10px; font-size: 12px; cursor: pointer;">删除</button>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div style="padding: 20px; text-align: center; color: #999;">
+                暂无好友，搜索用户添加
+            </div>
+        {% endif %}
+
+        <!-- 搜索结果列表 -->
+        <div style="padding: 10px; background: #f7f7f7; font-weight: bold; display: none;" id="search-result-title">
+            搜索结果
+        </div>
+        <div id="search-result-list" style="display: none;">
+            <!-- 搜索结果将通过JavaScript动态添加 -->
+        </div>
+    </div>
+
+    <!-- 底部导航栏 -->
+    <div class="bottom-nav">
+        <div class="nav-item active" data-page="wechat">
+            <i class="fas fa-comment"></i>
+            <span>主界面</span>
+        </div>
+        <div class="nav-item" data-page="profile">
+            <i class="fas fa-user"></i>
+            <span>我</span>
+        </div>
+    </div>
+
+
+
+    <!-- 个人中心页面 -->
+    <div class="profile-page" style="display: none; height: 100vh; flex-direction: column;">
+        <div class="top-nav">
+            <h1>我</h1>
+        </div>
+        <div class="profile-content" style="flex: 1; padding: 20px; margin-top: 45px; margin-bottom: 60px;">
+            <div style="background: #ffffff; border-radius: 10px; overflow: hidden; margin-bottom: 20px;">
+                <div style="padding: 20px; display: flex; align-items: center;">
+                    <div style="width: 80px; height: 80px; border-radius: 50%; background: #e0e0e0; display: flex; align-items: center; justify-content: center; font-size: 32px; color: #999; margin-right: 15px; position: relative; overflow: hidden;">
+                        {% if current_user.avatar %}
+                            <img src="{{ current_user.avatar }}" style="width: 100%; height: 100%; object-fit: cover;">
+                        {% else %}
+                            <i class="fas fa-user"></i>
+                        {% endif %}
+                        <input type="file" id="avatar-input" accept="image/*" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;">
+                    </div>
+                    <div style="flex: 1;">
+                        <div id="username-display" style="font-size: 20px; font-weight: 500; color: #333; margin-bottom: 5px; cursor: pointer; padding: 5px; border-radius: 5px; transition: background-color 0.2s;">{{ current_user.username }}</div>
+                        <div id="username-edit" style="display: none; margin-top: 5px;">
+                            <input type="text" id="username-input" value="{{ current_user.username }}" style="padding: 5px; border: 1px solid #07C160; border-radius: 5px; outline: none; font-size: 16px; width: calc(100% - 80px);">
+                            <button id="update-username-btn" style="margin-left: 10px; padding: 5px 10px; background: #07C160; color: white; border: none; border-radius: 5px; font-size: 14px; cursor: pointer;">保存</button>
+                        </div>
+                        <div style="font-size: 14px; color: #999;">点击名字修改用户名</div>
+                        <div style="font-size: 14px; color: #999;">点击头像可修改头像</div>
+                    </div>
+                </div>
+            </div>
+            <div style="background: #ffffff; border-radius: 10px; overflow: hidden; margin-bottom: 20px;">
+                <div id="change-password-btn" style="display: flex; justify-content: space-between; align-items: center; text-decoration: none; padding: 15px; cursor: pointer;">
+                    <div style="font-size: 16px; color: #333;">修改密码</div>
+                    <i class="fas fa-chevron-right" style="color: #999;"></i>
+                </div>
+            </div>
+            <div style="background: #ffffff; border-radius: 10px; overflow: hidden;">
+                <a href="/logout" style="display: flex; justify-content: space-between; align-items: center; text-decoration: none; padding: 15px;">
+                    <div style="font-size: 16px; color: #ff3b30;">退出登录</div>
+                    <i class="fas fa-chevron-right" style="color: #999;"></i>
+                </a>
+            </div>
+            
+            <!-- 密码修改弹窗 -->
+            <div id="change-password-modal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center;">
+                <div style="background: white; border-radius: 10px; padding: 20px; width: 90%; max-width: 400px;">
+                    <h2 style="text-align: center; margin-bottom: 20px;">修改密码</h2>
+                    <div style="margin-bottom: 15px;">
+                        <label style="display: block; margin-bottom: 5px; font-size: 14px;">原密码</label>
+                        <input type="password" id="old-password" style="width: 100%; padding: 10px; border: 1px solid #e0e0e0; border-radius: 5px; outline: none;">
+                    </div>
+                    <div style="margin-bottom: 15px;">
+                        <label style="display: block; margin-bottom: 5px; font-size: 14px;">新密码</label>
+                        <input type="password" id="new-password" style="width: 100%; padding: 10px; border: 1px solid #e0e0e0; border-radius: 5px; outline: none;">
+                    </div>
+                    <div style="margin-bottom: 20px;">
+                        <label style="display: block; margin-bottom: 5px; font-size: 14px;">确认新密码</label>
+                        <input type="password" id="confirm-password" style="width: 100%; padding: 10px; border: 1px solid #e0e0e0; border-radius: 5px; outline: none;">
+                    </div>
+                    <div style="font-size: 12px; color: #999; margin-bottom: 15px;">密码要求：至少8位，包含大小写字母、数字和特殊字符(@$!%*?&#)</div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <button id="cancel-change-password" style="padding: 10px 20px; background: #f0f0f0; color: #333; border: none; border-radius: 5px; cursor: pointer;">取消</button>
+                        <button id="confirm-change-password" style="padding: 10px 20px; background: #07C160; color: white; border: none; border-radius: 5px; cursor: pointer;">确认</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 右侧聊天面板 -->
+    <div class="chat-panel">
+        <div class="chat-header">
+            <div class="back-btn" id="back-btn">
+                <i class="fas fa-arrow-left"></i>
+            </div>
+            <div class="chat-header-info">
+                <div class="chat-header-name" id="chat-title">请选择联系人开始聊天</div>
+                <div class="chat-header-status" id="chat-status">在线</div>
+            </div>
+            <div class="chat-header-actions">
+                <i class="fas fa-search" id="chat-search-btn"></i>
+                <i class="fas fa-ellipsis-v" id="chat-menu-btn"></i>
+            </div>
+        </div>
+        
+        <!-- 聊天搜索框 -->
+        <div class="chat-search-container" style="display: none; padding: 10px; background: #f0f0f0;">
+            <div style="display: flex; align-items: center;">
+                <i class="fas fa-search" style="margin-right: 10px; color: #999;"></i>
+                <input type="text" id="chat-search-input" placeholder="搜索聊天记录" style="flex: 1; padding: 8px; border: none; border-radius: 20px; background: white; outline: none;">
+                <button id="chat-search-cancel" style="margin-left: 10px; color: #1677ff; background: none; border: none; cursor: pointer;">取消</button>
+            </div>
+        </div>
+        
+        <!-- 聊天菜单 -->
+        <div class="chat-menu" style="display: none; position: absolute; top: 60px; right: 10px; background: white; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.15); z-index: 1000; min-width: 120px;">
+            <div class="menu-item" id="clear-chat-btn" style="padding: 12px 16px; cursor: pointer;">
+                清空聊天记录
+            </div>
+        </div>
+        
+
+        
+        <div class="chat-messages" id="chat-messages">
+            <div class="empty-tip">请选择联系人开始聊天</div>
+        </div>
+        <div class="chat-input">
+            <label for="file-input" class="file-btn" id="file-btn" disabled>
+                <i class="fas fa-paperclip"></i>
+            </label>
+            <input type="file" id="file-input" accept="image/*,audio/*" disabled>
+            <button type="button" class="record-audio-btn" id="record-audio-btn" disabled title="按下开始录音，再按一次发送">
+                <i class="fas fa-microphone"></i><span>语音</span>
+            </button>
+            <textarea class="input-box" id="message-input" placeholder="{{ '您已被禁言，无法发送消息' if is_muted else '请输入消息...' }}" disabled></textarea>
+            <button class="btn-send" id="send-btn" disabled>发送</button>
+        </div>
+    </div>
+
+    <!-- 引入SocketIO和jQuery -->
+    <script src="https://cdn.bootcdn.net/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="https://cdn.bootcdn.net/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
+    <script>
+        let currentReceiverId = null;
+        let currentReceiverName = null;
+        const currentUserId = {{ current_user.id }};
+        let currentUserAvatar = {{ current_user.avatar|tojson|default('null') }}; // 当前用户的头像
+        let isMuted = {{ is_muted | tojson }}; // 禁言状态转为JS布尔值
+        const socket = io({
+            reconnection: true,
+            reconnectionAttempts: 5,
+            reconnectionDelay: 1000
+        });
+        let voiceRecorder = null;
+        let voiceRecordingStream = null;
+        let voiceRecordingChunks = [];
+        let voiceRecordingTimer = null;
+        let voiceRecordingStartedAt = 0;
+        let voiceRecordingReceiverId = null;
+        let voiceRecordingStarting = false;
+        let voiceRecordingDiscard = false;
+        let voiceUploadInProgress = false;
+
+        // 初始化禁用状态
+        function setDisabledState(disabled) {
+            // 搜索/清空按钮
+            $('#search-input').prop('disabled', disabled);
+            $('#search-btn').prop('disabled', disabled);
+            $('#clear-btn').prop('disabled', disabled);
+            // 输入框/发送按钮
+            $('#message-input').prop('disabled', disabled || isMuted);
+            $('#send-btn').prop('disabled', disabled || isMuted);
+            $('#file-btn').prop('disabled', disabled || isMuted);
+            $('#file-input').prop('disabled', disabled || isMuted);
+            $('#record-audio-btn').prop('disabled', disabled || isMuted || voiceUploadInProgress);
+
+
+            // 样式切换
+            const opacity = disabled || isMuted ? 0.5 : 1;
+            const inputCursor = disabled || isMuted ? 'not-allowed' : 'text';
+            const controlCursor = disabled || isMuted ? 'not-allowed' : 'pointer';
+
+            $('#search-input').css({
+                'opacity': opacity,
+                'cursor': disabled ? 'not-allowed' : 'text'
+            });
+            $('#message-input').css({
+                'opacity': opacity,
+                'cursor': inputCursor
+            });
+            $('#search-btn, #clear-btn, #send-btn, #file-btn, #file-input, #record-audio-btn').css({
+                'opacity': opacity,
+                'cursor': controlCursor
+            });
+
+
+            // 更新输入框提示
+            if (isMuted) {
+                $('#message-input').attr('placeholder', '您已被禁言，无法发送消息');
+            } else if (disabled) {
+                $('#message-input').attr('placeholder', '请选择联系人开始聊天');
+            } else {
+                $('#message-input').attr('placeholder', '请输入消息...');
+            }
+        }
+        
+        // 检查用户状态并更新界面
+
+
+
+
+        // 绑定聊天列表项点击事件
+        function bindContactClick() {
+            $(document).off('click.openChat', '.chat-item[data-user-id]');
+            $(document).on('click.openChat', '.chat-item[data-user-id]', function(e) {
+                const row = $(this);
+                if (row.attr('data-can-chat') === 'false' || row.find('.send-request-btn').length) return;
+                if ($(e.target).closest('button, a, input').length) return;
+
+                const receiverId = Number(row.attr('data-user-id'));
+                const receiverName = row.attr('data-username');
+                if (!Number.isInteger(receiverId) || receiverId <= 0 || !receiverName) return;
+
+                currentReceiverId = receiverId;
+                currentReceiverName = receiverName;
+                $('#chat-title').text(receiverName);
+                setDisabledState(false);
+                $('.top-nav, .search-bar, .chat-list, .bottom-nav').hide();
+                $('.chat-panel').addClass('active').show();
+                loadMessages();
+            });
+        }
+        
+        // 绑定返回按钮点击事件
+        function bindBackButtonClick() {
+            $('#back-btn').click(function() {
+                // 隐藏聊天面板，显示Flask聊天网站页面
+                $('.chat-panel').removeClass('active');
+                $('.chat-panel').hide();
+                switchPage('wechat');
+            });
+        }
+        
+        // 绑定聊天界面搜索按钮点击事件
+        function bindChatSearchClick() {
+            $('#chat-search-btn').click(function() {
+                $('.chat-search-container').show();
+                $('#chat-search-input').focus();
+            });
+            
+            // 绑定搜索框取消按钮点击事件
+            $('#chat-search-cancel').click(function() {
+                $('.chat-search-container').hide();
+                $('#chat-search-input').val('');
+            });
+            
+            // 绑定搜索框回车事件
+            $('#chat-search-input').keydown(function(e) {
+                if (e.key === 'Enter') {
+                    const keyword = $(this).val().trim();
+                    if (keyword && currentReceiverId) {
+                        $.get(`/search_messages/${currentReceiverId}?keyword=${keyword}`, function(res) {
+                            const messagesContainer = $('#chat-messages');
+                            messagesContainer.empty();
+                            if (res.code === 0) {
+                                messagesContainer.html(`<div class="empty-tip">${res.msg}</div>`);
+                                return;
+                            }
+                            messagesContainer.html(`<div class="empty-tip">找到${res.data.length}条结果</div>`);
+                            res.data.forEach(msg => {
+                                if (msg.content) {
+                                    // 关键词高亮
+                                    const highlightedContent = msg.content.replace(new RegExp(keyword, 'g'), `<span style="color:red">${keyword}</span>`);
+                                    const isSelf = msg.sender_id === currentUserId;
+                                    const avatarUrl = isSelf ? currentUserAvatar : msg.avatar;
+                                    const messageHtml = `
+                                        <div class="message-item ${isSelf ? 'self' : 'other'}">
+                                            <div class="message-avatar">${avatarUrl ? `<img src="${avatarUrl}" alt="头像">` : '<i class="fa-solid fa-user"></i>'}</div>
+                                            <div class="message-body">
+                                                <div class="message-content">${highlightedContent}</div>
+                                                <div class="message-time">${msg.timestamp}</div>
+                                            </div>
+                                        </div>
+                                    `;
+                                    messagesContainer.append(messageHtml);
+                                }
+                            });
+                        });
+                    }
+                }
+            });
+        }
+        
+        // 绑定聊天菜单按钮点击事件
+        function bindChatMenuClick() {
+            $('#chat-menu-btn').click(function() {
+                $('.chat-menu').toggle();
+            });
+            
+            // 点击页面其他地方关闭菜单
+            $(document).click(function(e) {
+                if (!$(e.target).closest('#chat-menu-btn').length && !$(e.target).closest('.chat-menu').length) {
+                    $('.chat-menu').hide();
+                }
+            });
+            
+            // 绑定清空聊天记录按钮点击事件
+            $('#clear-chat-btn').click(function() {
+                if (!currentReceiverId) return;
+                if (confirm(`确定要清空与${currentReceiverName}的所有聊天记录吗？此操作不可恢复！`)) {
+                    $.ajax({
+                        url: `/clear_messages/${currentReceiverId}`,
+                        type: 'POST',
+                        success: function(res) {
+                            if (res.code === 1) {
+                                const messagesContainer = $('#chat-messages');
+                                messagesContainer.empty();
+                                messagesContainer.html('<div class="empty-tip">暂无聊天记录</div>');
+                                alert(res.msg);
+                                $('.chat-menu').hide();
+                            }
+                        }
+                    });
+                }
+            });
+        }
+        
+        // 绑定发送好友请求按钮点击事件
+        function bindSendRequestClick() {
+            $('.send-request-btn').click(function(e) {
+                e.stopPropagation(); // 阻止事件冒泡，避免触发联系人点击
+                const friendId = $(this).data('friend-id');
+                const button = $(this);
+                
+                $.ajax({
+                    url: `/friend/request/${friendId}`,
+                    type: 'POST',
+                    success: function(res) {
+                        if (res.code === 1) {
+                            alert(res.msg);
+                            // 更新按钮状态
+                            button.text('请求已发送').prop('disabled', true).css('opacity', 0.5);
+                        } else {
+                            alert(res.msg);
+                        }
+                    },
+                    error: function() {
+                        alert('发送好友请求失败');
+                    }
+                });
+            });
+        }
+        
+        // 绑定接受好友请求按钮点击事件
+        function bindAcceptRequestClick() {
+            $('.accept-request-btn').click(function(e) {
+                e.stopPropagation(); // 阻止事件冒泡，避免触发联系人点击
+                const requestId = $(this).data('request-id');
+                const button = $(this);
+                
+                $.ajax({
+                    url: `/friend/request/${requestId}/accept`,
+                    type: 'POST',
+                    success: function(res) {
+                        if (res.code === 1) {
+                            alert(res.msg);
+                            // 刷新页面
+                            location.reload();
+                        } else {
+                            alert(res.msg);
+                        }
+                    },
+                    error: function() {
+                        alert('处理好友请求失败');
+                    }
+                });
+            });
+        }
+        
+        // 绑定拒绝好友请求按钮点击事件
+        function bindRejectRequestClick() {
+            $('.reject-request-btn').click(function(e) {
+                e.stopPropagation(); // 阻止事件冒泡，避免触发联系人点击
+                const requestId = $(this).data('request-id');
+                const button = $(this);
+                
+                $.ajax({
+                    url: `/friend/request/${requestId}/reject`,
+                    type: 'POST',
+                    success: function(res) {
+                        if (res.code === 1) {
+                            alert(res.msg);
+                            // 刷新页面
+                            location.reload();
+                        } else {
+                            alert(res.msg);
+                        }
+                    },
+                    error: function() {
+                        alert('处理好友请求失败');
+                    }
+                });
+            });
+        }
+        
+        // 绑定删除好友按钮点击事件
+        function bindRemoveFriendClick() {
+            $('.remove-friend-btn').click(function(e) {
+                e.stopPropagation(); // 阻止事件冒泡，避免触发联系人点击
+                const friendId = $(this).data('friend-id');
+                const button = $(this);
+                
+                if (confirm('确定要删除这个好友吗？')) {
+                    $.ajax({
+                        url: `/friend/remove/${friendId}`,
+                        type: 'POST',
+                        success: function(res) {
+                            if (res.code === 1) {
+                                alert(res.msg);
+                                // 刷新页面
+                                location.reload();
+                            } else {
+                                alert(res.msg);
+                            }
+                        },
+                        error: function() {
+                            alert('删除好友失败');
+                        }
+                    });
+                }
+            });
+        }
+        
+        // 绑定用户搜索按钮点击事件
+        function bindUserSearchClick() {
+            $('#user-search-btn').click(function() {
+                const keyword = $('#user-search-input').val().trim();
+                if (!keyword) {
+                    alert('请输入搜索关键词');
+                    return;
+                }
+                
+                // 显示加载状态
+                const searchResultTitle = $('#search-result-title');
+                const searchResultList = $('#search-result-list');
+                searchResultTitle.show();
+                searchResultList.show();
+                searchResultList.html('<div style="padding: 20px; text-align: center; color: #999;">搜索中...</div>');
+                
+                // 并行搜索用户和聊天记录
+                $.when(
+                    $.get(`/search_user?keyword=${keyword}`),
+                    $.get(`/search_all_messages?keyword=${keyword}`)
+                ).done(function(userRes, messageRes) {
+                    // 清空现有列表
+                    searchResultList.empty();
+                    
+                    let hasResults = false;
+                    
+                    // 显示用户搜索结果
+                    if (userRes[0].code === 1 && userRes[0].data.non_friends.length > 0) {
+                        hasResults = true;
+                        // 添加用户结果标题
+                        searchResultList.append('<div style="padding: 10px; background: #f7f7f7; font-weight: bold; color: #333;">用户</div>');
+                        
+                        userRes[0].data.non_friends.forEach(user => {
+                            let buttonHtml = '';
+                            if (user.has_pending_request) {
+                                buttonHtml = '<button style="padding: 2px 8px; background: #999; color: white; border: none; border-radius: 10px; font-size: 12px; cursor: not-allowed; opacity: 0.5;">请求已发送</button>';
+                            } else {
+                                buttonHtml = `<button class="send-request-btn" data-friend-id="${user.id}" style="padding: 2px 8px; background: #07C160; color: white; border: none; border-radius: 10px; font-size: 12px; cursor: pointer;">发送请求</button>`;
+                            }
+                            
+                            searchResultList.append(`
+                                <div class="chat-item ${user.online ? 'online' : 'offline'}"
+                                     data-user-id="${user.id}"
+                                     data-username="${user.username}"
+                                     data-can-chat="false">
+                                    <div class="chat-avatar">
+                                        <i class="fas fa-user"></i>
+                                    </div>
+                                    <div class="chat-info">
+                                        <div class="chat-info-top">
+                                            <div class="chat-name">${user.username}</div>
+                                            <div class="chat-time">${user.online ? '在线' : '离线'}</div>
+                                        </div>
+                                        <div class="chat-info-bottom">
+                                            <div class="chat-message">点击发送好友请求</div>
+                                            ${buttonHtml}
+                                        </div>
+                                    </div>
+                                </div>
+                            `);
+                        });
+                    }
+                    
+                    // 显示聊天记录搜索结果
+                    if (messageRes[0].code === 1 && messageRes[0].data.length > 0) {
+                        hasResults = true;
+                        // 添加聊天记录结果标题
+                        searchResultList.append('<div style="padding: 10px; background: #f7f7f7; font-weight: bold; color: #333;">聊天记录</div>');
+                        
+                        // 按联系人分组
+                        const messagesByContact = {};
+                        messageRes[0].data.forEach(msg => {
+                            const contactId = msg.sender_id === currentUserId ? msg.receiver_id : msg.sender_id;
+                            const contactName = msg.sender_id === currentUserId ? msg.receiver_name : msg.sender_name;
+                            if (!messagesByContact[contactId]) {
+                                messagesByContact[contactId] = {
+                                    id: contactId,
+                                    name: contactName,
+                                    messages: []
+                                };
+                            }
+                            messagesByContact[contactId].messages.push(msg);
+                        });
+                        
+                        // 显示每个联系人的聊天记录
+                        Object.values(messagesByContact).forEach(contact => {
+                            // 只显示最新的一条消息
+                            const latestMsg = contact.messages[0];
+                            const content = latestMsg.content || (latestMsg.file_type === 'image' ? '[图片]' : '[语音]');
+                            
+                            searchResultList.append(`
+                                <div class="chat-item"
+                                     data-user-id="${contact.id}"
+                                     data-username="${contact.name}"
+                                     data-can-chat="true">
+                                    <div class="chat-avatar">
+                                        <i class="fas fa-comment"></i>
+                                    </div>
+                                    <div class="chat-info">
+                                        <div class="chat-info-top">
+                                            <div class="chat-name">${contact.name}</div>
+                                            <div class="chat-time">${latestMsg.timestamp}</div>
+                                        </div>
+                                        <div class="chat-info-bottom">
+                                            <div class="chat-message">${content}</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            `);
+                        });
+                    }
+                    
+                    // 如果没有结果
+                    if (!hasResults) {
+                        searchResultList.html('<div style="padding: 20px; text-align: center; color: #999;">没有找到匹配的结果</div>');
+                    }
+                    
+                    // 重新绑定事件
+                    bindContactClick();
+                    bindSendRequestClick();
+                    bindRemoveFriendClick();
+                }).fail(function() {
+                    searchResultList.html('<div style="padding: 20px; text-align: center; color: #999;">搜索失败，请重试</div>');
+                });
+            });
+        }
+        
+        // 绑定搜索输入框回车事件
+        function bindUserSearchEnter() {
+            $('#user-search-input').keydown(function(e) {
+                if (e.key === 'Enter') {
+                    $('#user-search-btn').click();
+                }
+            });
+        }
+
+        // 加载历史消息
+        function loadMessages() {
+            $.get(`/get_messages/${currentReceiverId}`, function(messages) {
+                const messagesContainer = $('#chat-messages');
+                messagesContainer.empty();
+                if (messages.length === 0) {
+                    messagesContainer.html('<div class="empty-tip">暂无聊天记录</div>');
+                    return;
+                }
+                messages.forEach(msg => {
+                    addMessageToDOM(msg);
+                });
+                messagesContainer.scrollTop(messagesContainer[0].scrollHeight);
+            });
+        }
+
+        // 添加消息到DOM
+        function addMessageToDOM(msg) {
+            const messagesContainer = $('#chat-messages');
+            const isSelf = msg.sender_id === currentUserId;
+            let messageHtml = '';
+            const avatarUrl = isSelf ? currentUserAvatar : msg.avatar;
+            const avatarHtml = `<div class="message-avatar">${avatarUrl ? `<img src="${avatarUrl}" alt="头像">` : '<i class="fa-solid fa-user"></i>'}</div>`;
+            const messageId = msg.id || Math.random().toString(36).substr(2, 9);
+
+            // 移除空提示
+            messagesContainer.find('.empty-tip').remove();
+
+            if (msg.content) {
+                // 文字消息
+                messageHtml = `
+                    <div class="message-item ${isSelf ? 'self' : 'other'}" data-message-id="${messageId}">
+                        ${avatarHtml}
+                        <div class="message-body">
+                            <div class="message-content">${msg.content}</div>
+                            <div class="message-time">${msg.timestamp}</div>
+                        </div>
+                    </div>
+                `;
+            } else if (msg.file_type) {
+                // 文件消息
+                if (msg.file_type === 'image') {
+                    messageHtml = `
+                        <div class="message-item ${isSelf ? 'self' : 'other'}" data-message-id="${messageId}">
+                            ${avatarHtml}
+                            <div class="message-body">
+                              <div class="message-content">
+                                <div class="file-message">
+                                    <img src="${msg.file_path}" alt="图片" onclick="window.open(this.src)">
+                                </div>
+                              </div>
+                              <div class="message-time">${msg.timestamp}</div>
+                            </div>
+                        </div>
+                    `;
+                } else if (msg.file_type === 'audio') {
+                    messageHtml = `
+                        <div class="message-item ${isSelf ? 'self' : 'other'}" data-message-id="${messageId}">
+                            ${avatarHtml}
+                            <div class="message-body">
+                              <div class="message-content">
+                                <audio class="chat-audio" controls src="${msg.file_path}">
+                                    您的浏览器不支持音频播放
+                                 </audio>
+                              </div>
+                              <div class="message-time">${msg.timestamp}</div>
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+            messagesContainer.append(messageHtml);
+            // 滚动到最新消息
+            messagesContainer.scrollTop(messagesContainer[0].scrollHeight);
+        }
+
+        // 发送文字消息
+        $('#send-btn').click(function() {
+            sendTextMessage();
+        });
+
+        $('#message-input').keydown(function(e) {
+            // 按Enter直接发送（更符合习惯）
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault(); // 阻止换行
+                sendTextMessage();
+            }
+        });
+
+        function sendTextMessage() {
+            const content = $('#message-input').val().trim();
+            if (!content || !currentReceiverId || isMuted || textMessagePending) return;
+
+            // 等待服务端审核并确认广播后再清空输入框；审核未通过时消息不会出现在聊天记录中。
+            textMessagePending = true;
+            pendingTextContent = content;
+            pendingTextReceiverId = currentReceiverId;
+            $('#send-btn').prop('disabled', true);
+            socket.emit('send_text_message', {
+                receiver_id: currentReceiverId,
+                content: content
+            });
+        }
+
+        let textMessagePending = false;
+        let pendingTextContent = '';
+        let pendingTextReceiverId = null;
+
+        function resetVoiceRecordButton() {
+            if (voiceRecordingTimer) clearInterval(voiceRecordingTimer);
+            voiceRecordingTimer = null;
+            $('#record-audio-btn').removeClass('recording')
+                .html('<i class="fas fa-microphone"></i><span>语音</span>')
+                .attr('title', '按下开始录音，再按一次发送')
+                .prop('disabled', !currentReceiverId || isMuted || voiceUploadInProgress);
+        }
+
+        function stopVoiceRecording(discard = false) {
+            voiceRecordingDiscard = voiceRecordingDiscard || discard;
+            if (voiceRecordingTimer) clearInterval(voiceRecordingTimer);
+            voiceRecordingTimer = null;
+            if (voiceRecorder && voiceRecorder.state === 'recording') {
+                voiceRecorder.stop();
+            } else if (!voiceRecordingStarting) {
+                resetVoiceRecordButton();
+            }
+        }
+
+        function uploadVoiceRecording(blob, extension, receiverId) {
+            const formData = new FormData();
+            formData.append('file', blob, `voice-message-${Date.now()}.${extension}`);
+            voiceUploadInProgress = true;
+            $('#record-audio-btn').prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i><span>发送中</span>');
+            $.ajax({
+                url: '/upload_file',
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function(res) {
+                    if (res.code !== 1) {
+                        alert(res.msg || '语音上传失败');
+                        return;
+                    }
+                    socket.emit('send_file_message', {
+                        receiver_id: receiverId,
+                        file_type: 'audio',
+                        file_path: res.data.file_path
+                    });
+                },
+                error: function() {
+                    alert('语音上传失败');
+                },
+                complete: function() {
+                    voiceUploadInProgress = false;
+                    resetVoiceRecordButton();
+                }
+            });
+        }
+
+        async function startVoiceRecording() {
+            if (voiceRecordingStarting || voiceRecorder || voiceUploadInProgress || !currentReceiverId || isMuted) return;
+            if (!window.isSecureContext) {
+                alert('录制语音需要通过 HTTPS 安全连接打开此页面，手机访问电脑局域网地址时也必须使用 HTTPS。');
+                return;
+            }
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+                alert('当前浏览器不支持网页语音录制，请更新浏览器后重试。');
+                return;
+            }
+
+            voiceRecordingStarting = true;
+            let stream = null;
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                if (isMuted || !currentReceiverId) {
+                    stream.getTracks().forEach(track => track.stop());
+                    return;
+                }
+
+                const formats = [
+                    { mime: 'audio/webm;codecs=opus', extension: 'webm' },
+                    { mime: 'audio/mp4', extension: 'm4a' },
+                    { mime: 'audio/ogg;codecs=opus', extension: 'ogg' }
+                ];
+                const selectedFormat = formats.find(format => MediaRecorder.isTypeSupported(format.mime));
+                voiceRecorder = selectedFormat
+                    ? new MediaRecorder(stream, { mimeType: selectedFormat.mime })
+                    : new MediaRecorder(stream);
+                voiceRecordingStream = stream;
+                voiceRecordingReceiverId = currentReceiverId;
+                voiceRecordingChunks = [];
+                voiceRecordingDiscard = false;
+
+                voiceRecorder.ondataavailable = event => {
+                    if (event.data && event.data.size) voiceRecordingChunks.push(event.data);
+                };
+                voiceRecorder.onerror = () => {
+                    alert('录音失败，请检查麦克风权限后重试。');
+                    stopVoiceRecording(true);
+                };
+                voiceRecorder.onstop = () => {
+                    const recorder = voiceRecorder;
+                    const chunks = voiceRecordingChunks;
+                    const receiverId = voiceRecordingReceiverId;
+                    const discard = voiceRecordingDiscard;
+                    const mimeType = (recorder && recorder.mimeType) || (chunks[0] && chunks[0].type) || '';
+                    const extension = mimeType.includes('webm') ? 'webm'
+                        : (mimeType.includes('ogg') ? 'ogg'
+                        : (mimeType.includes('mp4') ? 'm4a' : ''));
+                    const blob = new Blob(chunks, { type: mimeType });
+
+                    if (voiceRecordingStream) voiceRecordingStream.getTracks().forEach(track => track.stop());
+                    voiceRecordingStream = null;
+                    voiceRecorder = null;
+                    voiceRecordingChunks = [];
+                    voiceRecordingReceiverId = null;
+                    voiceRecordingDiscard = false;
+                    resetVoiceRecordButton();
+
+                    if (discard || !blob.size) return;
+                    if (!extension) {
+                        alert('浏览器生成了不支持的录音格式，请更新浏览器后重试。');
+                        return;
+                    }
+                    uploadVoiceRecording(blob, extension, receiverId);
+                };
+
+                voiceRecordingStartedAt = Date.now();
+                voiceRecorder.start(250);
+                $('#record-audio-btn').addClass('recording').attr('title', '再次点击结束录音并发送');
+                const updateRecordingTime = () => {
+                    const seconds = Math.floor((Date.now() - voiceRecordingStartedAt) / 1000);
+                    const minutesText = String(Math.floor(seconds / 60)).padStart(2, '0');
+                    const secondsText = String(seconds % 60).padStart(2, '0');
+                    $('#record-audio-btn').html(`<i class="fas fa-stop-circle"></i><span>停止 ${minutesText}:${secondsText}</span>`);
+                    if (seconds >= 60) {
+                        stopVoiceRecording();
+                        alert('语音最多录制 60 秒，已结束并发送。');
+                    }
+                };
+                updateRecordingTime();
+                voiceRecordingTimer = setInterval(updateRecordingTime, 1000);
+            } catch (error) {
+                if (stream) stream.getTracks().forEach(track => track.stop());
+                if (voiceRecorder) {
+                    voiceRecorder.ondataavailable = null;
+                    voiceRecorder.onstop = null;
+                    try {
+                        if (voiceRecorder.state !== 'inactive') voiceRecorder.stop();
+                    } catch (_) {}
+                }
+                voiceRecorder = null;
+                voiceRecordingStream = null;
+                voiceRecordingChunks = [];
+                voiceRecordingReceiverId = null;
+                resetVoiceRecordButton();
+                if (error && (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError')) {
+                    alert('麦克风权限被拒绝，请在手机系统和浏览器的网站设置中允许麦克风。');
+                } else {
+                    alert((error && error.message) || '无法启动录音，请检查麦克风权限。');
+                }
+            } finally {
+                voiceRecordingStarting = false;
+            }
+        }
+
+        $('#record-audio-btn').click(function() {
+            if (voiceRecorder && voiceRecorder.state === 'recording') {
+                stopVoiceRecording();
+            } else {
+                startVoiceRecording();
+            }
+        });
+
+        // 发送文件消息
+        $('#file-input').change(function() {
+            const file = this.files[0];
+            if (!file || !currentReceiverId || isMuted) return;
+
+            // 发送文件
+            const formData = new FormData();
+            formData.append('file', file);
+
+            $.ajax({
+                url: '/upload_file',
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function(res) {
+                    if (res.code === 1) {
+                        // 构建文件消息对象，实时添加到自己的DOM
+                        const now = new Date();
+                        const timestamp = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+                        const selfFileMsg = {
+                            sender_id: currentUserId,
+                            file_type: res.data.file_type,
+                            file_path: res.data.file_path,
+                            timestamp: timestamp
+                        };
+                        addMessageToDOM(selfFileMsg); // 立即显示到自己的聊天面板
+
+                        // 发送给后端（推送给接收方）
+                        socket.emit('send_file_message', {
+                            receiver_id: currentReceiverId,
+                            file_type: res.data.file_type,
+                            file_path: res.data.file_path
+                        });
+                    } else {
+                        alert(res.msg);
+                    }
+                },
+                error: function() {
+                    alert('文件上传失败');
+                }
+            });
+            $(this).val('');
+        });
+
+        // 接收消息
+        socket.on('receive_message', function(msg) {
+            // 仅当当前选中的是消息发送者时，加载消息
+            if (currentReceiverId && (msg.sender_id === currentReceiverId || msg.receiver_id === currentReceiverId)) {
+                addMessageToDOM(msg); // 直接添加，无需重新加载所有历史消息
+            }
+            // 服务端只会在审核通过、保存成功后向发送方广播；此时才清空输入框。
+            if (textMessagePending && msg.sender_id === currentUserId && msg.receiver_id === pendingTextReceiverId) {
+                if ($('#message-input').val().trim() === pendingTextContent) {
+                    $('#message-input').val('');
+                }
+                textMessagePending = false;
+                pendingTextContent = '';
+                pendingTextReceiverId = null;
+                $('#send-btn').prop('disabled', false);
+            }
+        });
+
+        // 监听消息发送错误
+        socket.on('message_error', function(data) {
+            textMessagePending = false;
+            pendingTextContent = '';
+            pendingTextReceiverId = null;
+            $('#send-btn').prop('disabled', false);
+            alert(data.msg);
+        });
+
+        // 搜索聊天记录
+        $('#search-btn').click(function() {
+            const keyword = $('#search-input').val().trim();
+            if (!keyword || !currentReceiverId) return;
+
+            $.get(`/search_messages/${currentReceiverId}?keyword=${keyword}`, function(res) {
+                const messagesContainer = $('#chat-messages');
+                messagesContainer.empty();
+                if (res.code === 0) {
+                    messagesContainer.html(`<div class="empty-tip">${res.msg}</div>`);
+                    return;
+                }
+                messagesContainer.html(`<div class="empty-tip">找到${res.data.length}条结果</div>`);
+                res.data.forEach(msg => {
+                    if (msg.content) {
+                        // 关键词高亮
+                        const highlightedContent = msg.content.replace(new RegExp(keyword, 'g'), `<span style="color:red">${keyword}</span>`);
+                        const isSelf = msg.sender_id === currentUserId;
+                        const avatarUrl = isSelf ? currentUserAvatar : msg.avatar;
+                        const messageHtml = `
+                            <div class="message-item ${isSelf ? 'self' : 'other'}">
+                                <div class="message-avatar">${avatarUrl ? `<img src="${avatarUrl}" alt="头像">` : '<i class="fa-solid fa-user"></i>'}</div>
+                                <div class="message-body">
+                                    <div class="message-content">${highlightedContent}</div>
+                                    <div class="message-time">${msg.timestamp}</div>
+                                </div>
+                            </div>
+                        `;
+                        messagesContainer.append(messageHtml);
+                    }
+                });
+            });
+        });
+
+        // 清空聊天记录
+        $('#clear-btn').click(function() {
+            if (!currentReceiverId) return;
+            if (confirm(`确定要清空与${currentReceiverName}的所有聊天记录吗？此操作不可恢复！`)) {
+                $.ajax({
+                    url: `/clear_messages/${currentReceiverId}`,
+                    type: 'POST',
+                    success: function(res) {
+                        if (res.code === 1) {
+                            const messagesContainer = $('#chat-messages');
+                            messagesContainer.empty();
+                            messagesContainer.html('<div class="empty-tip">暂无聊天记录</div>');
+                            alert(res.msg);
+                        }
+                    }
+                });
+            }
+        });
+
+        // 页面切换函数
+        function switchPage(pageName) {
+            // 隐藏所有页面，包括聊天面板
+            $('.top-nav, .search-bar, .chat-list, .profile-page, .chat-panel').hide();
+            
+            // 重置底部导航栏状态
+            $('.nav-item').removeClass('active');
+            $(`.nav-item[data-page="${pageName}"]`).addClass('active');
+            
+            // 显示对应页面和底部导航栏
+            if (pageName === 'wechat') {
+                $('.top-nav, .search-bar, .chat-list, .bottom-nav').show();
+            } else if (pageName === 'profile') {
+                $('.profile-page, .bottom-nav').show();
+                $('.profile-page').css('display', 'flex');
+            }
+        }
+
+        // 绑定底部导航栏点击事件
+        function bindNavItemClick() {
+            $('.nav-item').click(function() {
+                const pageName = $(this).data('page');
+                switchPage(pageName);
+            });
+        }
+
+        // 绑定修改用户名相关事件
+        function bindUpdateUsernameClick() {
+            // 点击用户名显示编辑框
+            $('#username-display').click(function() {
+                $(this).hide();
+                $('#username-edit').show();
+                $('#username-input').focus();
+            });
+            
+            // 点击保存按钮修改用户名
+            $('#update-username-btn').click(function() {
+                const newUsername = $('#username-input').val().trim();
+                if (!newUsername) {
+                    alert('请输入新用户名');
+                    return;
+                }
+                
+                $.ajax({
+                    url: '/update_username',
+                    type: 'POST',
+                    data: { username: newUsername },
+                    success: function(res) {
+                        if (res.code === 1) {
+                            alert(res.msg);
+                            // 刷新页面以更新用户名
+                            location.reload();
+                        } else {
+                            alert(res.msg);
+                        }
+                    },
+                    error: function() {
+                        alert('修改用户名失败');
+                    }
+                });
+            });
+        }
+
+        // 绑定头像上传事件
+        function bindAvatarUpload() {
+            $('#avatar-input').change(function() {
+                const file = this.files[0];
+                if (!file) return;
+                
+                const formData = new FormData();
+                formData.append('avatar', file);
+                
+                $.ajax({
+                    url: '/update_avatar',
+                    type: 'POST',
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    success: function(res) {
+                        if (res.code === 1) {
+                            alert(res.msg);
+                            // 直接更新头像显示，不刷新页面
+                            const avatarElement = $('#avatar-input').parent().find('img');
+                            if (avatarElement.length > 0) {
+                                // 给图片URL添加时间戳，避免缓存
+                                const newAvatarUrl = '/static/uploads/' + res.data.filename + '?t=' + new Date().getTime();
+                                avatarElement.attr('src', newAvatarUrl);
+                                currentUserAvatar = newAvatarUrl;
+                                $('#app-favicon').attr('href', newAvatarUrl);
+                            }
+                        } else {
+                            alert(res.msg);
+                        }
+                    },
+                    error: function() {
+                        alert('上传头像失败');
+                    }
+                });
+            });
+        }
+        
+        // 绑定修改密码相关事件
+        function bindChangePasswordEvents() {
+            // 显示密码修改弹窗
+            $('#change-password-btn').click(function() {
+                $('#change-password-modal').css('display', 'flex');
+            });
+            
+            // 关闭密码修改弹窗
+            $('#cancel-change-password').click(function() {
+                $('#change-password-modal').css('display', 'none');
+                // 清空输入框
+                $('#old-password').val('');
+                $('#new-password').val('');
+                $('#confirm-password').val('');
+            });
+            
+            // 确认修改密码
+            $('#confirm-change-password').click(function() {
+                const oldPassword = $('#old-password').val().trim();
+                const newPassword = $('#new-password').val().trim();
+                const confirmPassword = $('#confirm-password').val().trim();
+                
+                // 验证输入
+                if (!oldPassword) {
+                    alert('请输入原密码');
+                    return;
+                }
+                if (!newPassword) {
+                    alert('请输入新密码');
+                    return;
+                }
+                if (newPassword !== confirmPassword) {
+                    alert('两次输入的新密码不一致');
+                    return;
+                }
+                
+                // 发送请求修改密码
+                $.ajax({
+                    url: '/change_password',
+                    type: 'POST',
+                    data: {
+                        old_password: oldPassword,
+                        new_password: newPassword
+                    },
+                    success: function(res) {
+                        if (res.code === 1) {
+                            alert(res.msg);
+                            // 关闭弹窗
+                            $('#change-password-modal').css('display', 'none');
+                            // 清空输入框
+                            $('#old-password').val('');
+                            $('#new-password').val('');
+                            $('#confirm-password').val('');
+                        } else {
+                            alert(res.msg);
+                        }
+                    },
+                    error: function() {
+                        alert('修改密码失败');
+                    }
+                });
+            });
+        }
+
+        // 页面加载初始化
+        $(document).ready(function() {
+            // 初始状态禁用所有输入/按钮
+            setDisabledState(true);
+            // 绑定事件
+            bindContactClick();
+            bindRemoveFriendClick();
+            bindSendRequestClick();
+            bindAcceptRequestClick();
+            bindRejectRequestClick();
+            bindUserSearchClick();
+            bindUserSearchEnter();
+            bindBackButtonClick();
+            bindNavItemClick();
+            bindUpdateUsernameClick();
+            bindAvatarUpload();
+            bindChatSearchClick();
+            bindChatMenuClick();
+            bindChangePasswordEvents();
+            document.addEventListener('play', function(e) {
+                if (e.target.classList && e.target.classList.contains('chat-audio')) {
+                    document.querySelectorAll('.chat-audio').forEach(function(audio) {
+                        if (audio !== e.target) {
+                            audio.pause();
+                            audio.currentTime = 0;
+                        }
+                    });
+                }
+            }, true);
+        });
+
+        // SocketIO连接成功
+        socket.on('connect', function() {
+            console.log('SocketIO连接成功');
+        });
+        
+        // 接收用户状态推送
+        socket.on('user_status', function(data) {
+            isMuted = data.is_muted;
+            if (isMuted && voiceRecorder) stopVoiceRecording(true);
+            if (currentReceiverId) {
+                setDisabledState(false);
+            }
+        });
+    </script>
+
+</body>
+</html>

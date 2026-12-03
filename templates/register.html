@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CloudTalk - 注册</title>
+
+    <!-- Favicon图标 -->
+    <link rel="icon" href="{{ url_for('static', filename='images/香香的熏.jpg') }}" type="image/x-icon">
+
+    <style>
+        /* 视频背景 */
+        .video-bg {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            min-width: 100%;
+            min-height: 100%;
+            width: auto;
+            height: auto;
+            transform: translate(-50%, -50%);
+            object-fit: cover; /* 无黑边铺满 */
+            z-index: -100;
+        }
+
+        /* 遮罩层（让文字更清晰） */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            z-index: -1;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            font-family: "Microsoft YaHei", sans-serif;
+            background-color: #000; /* 防止加载闪白 */
+        }
+
+        .register-box {
+            position: relative;
+            z-index: 1;
+            width: 350px;
+            padding: 30px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.3);
+            text-align: center;
+            margin-bottom: 80px;
+        }
+
+        .logo-img {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            margin: 0 auto 20px;
+            object-fit: cover;
+        }
+
+        h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .form-item {
+            margin-bottom: 15px;
+            text-align: left;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #e0e0e0;
+            border-radius: 5px;
+            outline: none;
+            box-sizing: border-box;
+        }
+
+        button {
+            width: 100%;
+            padding: 10px;
+            background: #1677ff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            background: #0f6ede;
+        }
+
+        .login-link {
+            margin-top: 15px;
+        }
+
+        a {
+            color: #1677ff;
+            text-decoration: none;
+        }
+
+        .error {
+            color: #ff3b30;
+            margin-bottom: 15px;
+            padding: 8px;
+            background: #fff2f0;
+            border-radius: 5px;
+        }
+
+        /* 手机适配 */
+        @media (max-width: 768px) {
+            .register-box {
+                width: 90%;
+                padding: 20px;
+            }
+
+            .logo-img {
+                width: 60px;
+                height: 60px;
+                margin-bottom: 15px;
+            }
+
+            h2 {
+                font-size: 20px;
+                margin-bottom: 15px;
+            }
+
+            input {
+                padding: 12px;
+            }
+
+            button {
+                padding: 12px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- 视频背景 -->
+    <video id="bgVideo" class="video-bg" autoplay loop muted playsinline>
+    <source src="{{ url_for('static', filename='video/银河系.mp4') }}" type="video/mp4">
+</video>
+
+    <div class="register-box">
+        <img src="{{ url_for('static', filename='images/flow.jpg') }}" class="logo-img" alt="Logo">
+        <h2>欢迎注册CloudTalk</h2>
+
+        {% if error %}
+            <div class="error">{{ error }}</div>
+        {% endif %}
+
+        {% if success %}
+            <div style="color: #34c759; margin-bottom: 15px; padding: 8px; background: #f6ffed; border-radius: 5px;">{{ success }}</div>
+        {% endif %}
+
+        <form method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-item">
+                <input type="text" name="username" placeholder="用户名" value="{{ username }}">
+            </div>
+
+            <div class="form-item">
+                <input type="email" name="email" placeholder="邮箱" value="{{ email }}" required>
+            </div>
+
+            <div class="form-item" style="display: flex; gap: 10px;">
+                <input type="text" name="verify_code" placeholder="验证码" style="flex: 1;">
+                <button type="submit" name="send_code" id="sendCodeBtn" style="width: auto; padding: 0 15px; margin-top: 0;">发送验证码</button>
+            </div>
+
+            <div class="form-item">
+                <input type="password" name="password" placeholder="密码">
+            </div>
+
+            <div class="form-item">
+                <input type="password" name="confirm_password" placeholder="确认密码">
+            </div>
+
+            <div style="font-size: 12px; color: white; margin-top: 5px;">
+                密码要求：字母+数字组合，长度不少于6位
+            </div>
+
+            <button type="submit">注册</button>
+        </form>
+
+        <div class="login-link">
+            已有账号？<a href="/login">立即登录</a>
+        </div>
+    </div>
+
+</body>
+<script>
+    const video = document.getElementById('bgVideo');
+    video.playbackRate = 1; // 0.5倍速（慢一点）
+
+    // 120秒倒计时功能，只有发送成功后才开始
+    {% if show_countdown %}
+    document.addEventListener('DOMContentLoaded', function() {
+        const sendCodeBtn = document.getElementById('sendCodeBtn');
+        let countdown = 120;
+        
+        // 禁用按钮
+        sendCodeBtn.disabled = true;
+        sendCodeBtn.style.backgroundColor = '#ccc';
+        sendCodeBtn.style.cursor = 'not-allowed';
+        sendCodeBtn.textContent = `${countdown}秒后重发`;
+        
+        // 开始倒计时
+        const timer = setInterval(function() {
+            countdown--;
+            sendCodeBtn.textContent = `${countdown}秒后重发`;
+            
+            if (countdown <= 0) {
+                clearInterval(timer);
+                // 恢复按钮状态
+                sendCodeBtn.disabled = false;
+                sendCodeBtn.style.backgroundColor = '#1677ff';
+                sendCodeBtn.style.cursor = 'pointer';
+                sendCodeBtn.textContent = '发送验证码';
+            }
+        }, 1000);
+    });
+    {% endif %}
+</script>
+</html>

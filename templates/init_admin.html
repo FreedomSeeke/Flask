@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>CloudTalk-初始化管理员账号</title>
+	<link rel="icon" href="{{ url_for('static', filename='images/香香的熏.jpg') }}" type="image/x-icon">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #f0f0f0;
+            margin: 0;
+            padding: 20px;
+            padding-bottom: 80px;
+        }
+        .form-container {
+            max-width: 400px;
+            width: 100%;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background-color: #ffffff;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input {
+            width: 100%;
+            padding: 8px;
+            box-sizing: border-box;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        button {
+            width: 100%;
+            padding: 10px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .error {
+            color: red;
+            margin-bottom: 15px;
+        }
+        .success {
+            color: green;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="form-container">
+        <h2>初始化管理员账号</h2>
+        {% if error %}
+        <div class="error">{{ error }}</div>
+        {% endif %}
+        <div id="message"></div>
+
+        <form id="initForm">
+            <div class="form-group">
+                <label for="secret_key">安全密钥</label>
+                <input type="text" id="secret_key" name="secret_key" required placeholder="输入初始化密钥">
+            </div>
+            <div class="form-group">
+                <label for="username">管理员用户名</label>
+                <input type="text" id="username" name="username" required placeholder="设置管理员账号">
+            </div>
+            <div class="form-group">
+                <label for="password">管理员密码</label>
+                <input type="password" id="password" name="password" required placeholder="设置管理员密码（至少6位）">
+            </div>
+            <div class="form-group">
+                <label for="email">管理员邮箱</label>
+                <input type="email" id="email" name="email" required placeholder="设置管理员邮箱">
+            </div>
+            <button type="submit">创建管理员账号</button>
+        </form>
+    </div>
+
+    <script>
+        document.getElementById('initForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const formData = new FormData(this);
+            fetch('/init_admin', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                const messageDiv = document.getElementById('message');
+                messageDiv.className = data.code === 1 ? 'success' : 'error';
+                messageDiv.textContent = data.msg;
+
+                if (data.code === 1) {
+                    setTimeout(() => {
+                        window.location.href = '/login';
+                    }, 2000);
+                }
+            })
+            .catch(error => {
+                document.getElementById('message').className = 'error';
+                document.getElementById('message').textContent = '请求失败：' + error.message;
+            });
+        });
+    </script>
+</body>
+</html>
